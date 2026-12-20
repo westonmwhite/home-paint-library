@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#25352f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paint Library">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Home Paint Library</title>
+<style>
+:root{--ink:#23312b;--muted:#69766f;--paper:#f5f5f0;--card:#fff;--line:#e2e6df;--green:#315b49;--soft:#e8eee9;--danger:#a33b32}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#25352f;color:white;padding:calc(18px + env(safe-area-inset-top)) 18px 18px;position:sticky;top:0;z-index:3}
+header .top{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:21px;margin:0;font-weight:700}header p{margin:5px 0 0;color:#d2ddd6;font-size:13px}
+main{max-width:760px;margin:auto;padding:18px 14px 100px}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+button,.button{border:0;border-radius:12px;background:var(--green);color:#fff;padding:12px 15px;font-weight:650;font-size:14px;cursor:pointer}
+button.secondary,.button.secondary{background:var(--soft);color:var(--ink)}button.ghost{background:transparent;border:1px solid #ffffff66;color:white;padding:9px 11px}
+.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px;margin:0 0 16px;background:white}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 12px}.sectionhead h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+.room{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:left;color:var(--ink);padding:0;display:block}
+.room img{width:100%;height:112px;object-fit:cover;background:#e6e9e3;display:block}.room .placeholder{height:112px;display:grid;place-items:center;background:#e7ebe5;font-size:28px}
+.room .info{padding:11px}.room strong{display:block;font-size:15px}.room small{color:var(--muted);display:block;margin-top:4px}
+.empty{background:white;border:1px dashed #cbd4cc;border-radius:16px;padding:25px;text-align:center;color:var(--muted)}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px;color:#435149}
+input,select,textarea{width:100%;border:1px solid #d8dfd8;border-radius:10px;padding:11px;font:inherit;background:white;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.back{background:transparent;color:var(--green);padding:7px 0;margin-bottom:12px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}.photos img{width:100%;height:105px;object-fit:cover;border-radius:10px}
+.paint{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:#fff}
+.painttop{display:flex;gap:10px;align-items:center}.swatch{width:42px;height:42px;border-radius:10px;border:1px solid #ccd2cc;flex:none}
+.paint h3{font-size:15px;margin:0}.paint p{font-size:13px;color:var(--muted);margin:4px 0 0}
+.paintphotos{display:flex;gap:7px;overflow:auto;margin-top:10px}.paintphotos img{width:88px;height:88px;object-fit:cover;border-radius:9px;flex:none}
+.detailhero{width:100%;height:190px;object-fit:cover;border-radius:14px;background:#e7ebe5}
+footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:4}
+footer button{width:min(100%,730px);padding:14px}
+.hidden{display:none!important}.tiny{font-size:12px;color:var(--muted)}.danger{background:#f8e9e7;color:var(--danger)}
+#toast{position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#25352f;color:#fff;padding:10px 15px;border-radius:20px;font-size:13px;z-index:9;display:none;max-width:90%}
+@media(min-width:600px){main{padding-top:25px}.detailhero{height:260px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><h1>Home Paint Library</h1><p>Your home's colors, rooms & paint details</p></div><button class="ghost" id="backupBtn">Backup</button></div></header>
+<main>
+<section id="homeView">
+ <input id="search" class="search" placeholder="Search rooms, colors, SW numbers…" aria-label="Search">
+ <div class="toolbar"><button id="addRoomBtn">＋ Add a room</button><button class="secondary" id="importBtn">Restore backup</button><input type="file" id="importFile" accept="application/json" class="hidden"></div>
+ <div class="sectionhead"><h2>Your rooms</h2><span class="muted" id="roomCount">0 rooms</span></div>
+ <div id="roomGrid" class="grid"></div>
+ <div id="homeEmpty" class="empty">Your paint library starts here.<br><br>Add your first room, then record its walls, trim, ceiling, cabinets and paint-can details.</div>
+ <p class="tiny" style="margin-top:18px">Your records and photos are stored in this browser on this device. Use Backup regularly to keep a copy.</p>
+</section>
+<section id="roomView" class="hidden">
+ <button class="back" id="homeBack">← All rooms</button>
+ <div id="roomContent"></div>
+</section>
+<section id="editView" class="hidden">
+ <button class="back" id="editBack">← Back</button>
+ <h2 id="editTitle">Add room</h2>
+ <div class="panel">
+  <label>Room name *</label><input id="roomName" placeholder="e.g. Living Room">
+  <div class="row"><div><label>Floor / area</label><input id="roomArea" placeholder="Main floor"></div><div><label>Room type</label><select id="roomType"><option>Living room</option><option>Kitchen</option><option>Bedroom</option><option>Bathroom</option><option>Hallway</option><option>Office</option><option>Dining room</option><option>Laundry</option><option>Garage</option><option>Exterior</option><option>Other</option></select></div></div>
+  <label>Room notes</label><textarea id="roomNotes" placeholder="Anything useful about this space…"></textarea>
+  <label>Photos of the room</label><input type="file" id="roomPhotos" accept="image/*" multiple>
+  <div id="roomPhotoPreview" class="photos"></div>
+  <div class="actions"><button id="saveRoomBtn">Save room</button><button class="secondary" id="cancelRoomBtn">Cancel</button></div>
+ </div>
+</section>
+<section id="paintView" class="hidden">
+ <button class="back" id="paintBack">← Back to room</button>
+ <h2 id="paintTitle">Add paint record</h2>
+ <div class="panel">
+  <label>Surface *</label><select id="surface"><option>Walls</option><option>Trim</option><option>Ceiling</option><option>Doors</option><option>Cabinets</option><option>Built-ins</option><option>Exterior siding</option><option>Exterior trim</option><option>Other</option></select>
+  <label>Color name</label><input id="colorName" placeholder="e.g. Pure White">
+  <div class="row"><div><label>Sherwin-Williams number</label><input id="swNumber" placeholder="e.g. SW 7005"></div><div><label>Color swatch (optional)</label><input id="swatchColor" type="color" value="#eeeae0" style="height:43px;padding:4px"></div></div>
+  <label>Brand</label><input id="brand" value="Sherwin-Williams">
+  <label>Product / paint line</label><input id="product" placeholder="e.g. Emerald Urethane Trim Enamel">
+  <div class="row"><div><label>Sheen</label><select id="sheen"><option>Flat</option><option>Matte</option><option>Eggshell</option><option>Satin</option><option>Semi-Gloss</option><option>Gloss</option><option>High-Gloss</option><option>Unknown</option></select></div><div><label>Base / formula</label><input id="base" placeholder="Optional"></div></div>
+  <label>Where / application details</label><textarea id="application" placeholder="Which wall, trim profile, number of coats, primer, prep, etc."></textarea>
+  <div class="row"><div><label>Date painted</label><input id="paintDate" type="date"></div><div><label>Quantity / leftover</label><input id="quantity" placeholder="e.g. 1 gal, half left"></div></div>
+  <label>Paint can photos (add one or several)</label><input type="file" id="canPhotos" accept="image/*" multiple>
+  <div id="canPhotoPreview" class="photos"></div>
+  <label>Other paint notes</label><textarea id="paintNotes" placeholder="Store, formula notes, batch info, touch-up instructions…"></textarea>
+  <div class="actions"><button id="savePaintBtn">Save paint record</button><button class="secondary" id="cancelPaintBtn">Cancel</button></div>
+ </div>
+</section>
+</main>
+<footer id="bottomBar"><button id="footerAdd">＋ Add a room</button></footer>
+<div id="toast"></div>
+<script>
+const DB='HomePaintLibraryDB', STORE='records';let db,rooms=[],activeRoom=null,editingRoom=null,editingPaint=null,roomNewPhotos=[],canNewPhotos=[];
+const $=id=>document.getElementById(id);
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
+function openDB(){return new Promise((res,rej)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+function all(){return new Promise((res,rej)=>{let r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function put(v){return new Promise((res,rej)=>{let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(v);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+function del(id){return new Promise((res,rej)=>{let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).delete(id);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function show(which){['homeView','roomView','editView','paintView'].forEach(x=>$(x).classList.toggle('hidden',x!==which));$('bottomBar').classList.toggle('hidden',which!=='homeView')}
+async function refresh(){rooms=(await all()).filter(x=>x.kind==='room');renderHome()}
+function renderHome(){let q=$('search').value.toLowerCase();let list=rooms.filter(r=>(r.name+' '+r.area+' '+r.type+' '+r.notes+' '+(r.paints||[]).map(p=>[p.colorName,p.swNumber,p.surface,p.product].join(' ')).join(' ')).toLowerCase().includes(q));$('roomCount').textContent=rooms.length+' room'+(rooms.length===1?'':'s');$('homeEmpty').classList.toggle('hidden',rooms.length>0);$('roomGrid').innerHTML=list.map(r=>`<button class="room" data-room="${r.id}">${r.photos?.[0]?`<img src="${r.photos[0]}" alt="">`:'<div class="placeholder">⌂</div>'}<div class="info"><strong>${esc(r.name)}</strong><small>${esc(r.area||r.type||'Room')} · ${(r.paints||[]).length} paint records</small></div></button>`).join('');document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>openRoom(b.dataset.room))}
+function openRoom(id){activeRoom=rooms.find(x=>x.id===id);renderRoom();show('roomView')}
+function renderRoom(){let r=activeRoom;$('roomContent').innerHTML=`<div class="sectionhead"><div><h2>${esc(r.name)}</h2><div class="muted">${esc(r.area||'')} ${r.type?'· '+esc(r.type):''}</div></div><button class="secondary" id="editRoomBtn">Edit room</button></div>${r.photos?.length?`<div class="photos">${r.photos.map(p=>`<img src="${p}" alt="Room photo">`).join('')}</div>`:''}${r.notes?`<p>${esc(r.notes)}</p>`:''}<div class="sectionhead"><h2>Paint & surfaces</h2><button id="addPaintBtn">＋ Add paint</button></div>${(r.paints||[]).length?(r.paints||[]).map(p=>`<div class="paint"><div class="painttop"><div class="swatch" style="background:${esc(p.swatch||'#eeeae0')}"></div><div style="flex:1"><h3>${esc(p.surface)} — ${esc(p.colorName||'Color not named')}</h3><p>${esc(p.swNumber||'No SW number')} · ${esc(p.sheen||'')} · ${esc(p.product||'')}</p></div><button class="secondary" data-paint="${p.id}">Edit</button></div>${p.canPhotos?.length?`<div class="paintphotos">${p.canPhotos.map(x=>`<img src="${x}" alt="Paint can photo">`).join('')}</div>`:''}${p.application?`<p>${esc(p.application)}</p>`:''}${p.paintNotes?`<p>${esc(p.paintNotes)}</p>`:''}<p>${esc([p.brand,p.base,p.paintDate,p.quantity].filter(Boolean).join(' · '))}</p></div>`).join(''):'<div class="empty">No paint records yet. Add walls, trim, ceilings, doors or cabinets.</div>'}<div class="actions"><button class="danger" id="deleteRoomBtn">Delete room</button></div>`;$('editRoomBtn').onclick=()=>editRoom(r);$('addPaintBtn').onclick=()=>editPaint(null);$('deleteRoomBtn').onclick=async()=>{if(confirm('Delete this room and all its paint records?')){await del(r.id);activeRoom=null;await refresh();show('homeView')}};document.querySelectorAll('[data-paint]').forEach(b=>b.onclick=()=>editPaint(r.paints.find(p=>p.id===b.dataset.paint)))}
+function resetRoomForm(){['roomName','roomArea','roomNotes'].forEach(x=>$(x).value='');$('roomType').value='Living room';$('roomPhotos').value='';roomNewPhotos=[];$('roomPhotoPreview').innerHTML=''}
+function editRoom(r){editingRoom=r||null;resetRoomForm();$('editTitle').textContent=r?'Edit room':'Add room';if(r){$('roomName').value=r.name;$('roomArea').value=r.area||'';$('roomType').value=r.type||'Other';$('roomNotes').value=r.notes||'';roomNewPhotos=[...(r.photos||[])];preview('roomPhotoPreview',roomNewPhotos)}show('editView')}
+function preview(target,arr){$(target).innerHTML=arr.map((src,i)=>`<img src="${src}" data-remove="${i}" title="Tap to remove">`).join('');$(target).querySelectorAll('[data-remove]').forEach(el=>el.onclick=()=>{arr.splice(+el.dataset.remove,1);preview(target,arr)})}
+function readFiles(files,arr,target){[...files].forEach(f=>{if(!f.type.startsWith('image/'))return;let rd=new FileReader();rd.onload=()=>{arr.push(rd.result);preview(target,arr)};rd.readAsDataURL(f)})}
+function editPaint(p){editingPaint=p||null;canNewPhotos=p?[...(p.canPhotos||[])]:[];$('paintTitle').textContent=p?'Edit paint record':'Add paint record';$('surface').value=p?.surface||'Walls';$('colorName').value=p?.colorName||'';$('swNumber').value=p?.swNumber||'';$('swatchColor').value=p?.swatch||'#eeeae0';$('brand').value=p?.brand||'Sherwin-Williams';$('product').value=p?.product||'';$('sheen').value=p?.sheen||'Flat';$('base').value=p?.base||'';$('application').value=p?.application||'';$('paintDate').value=p?.paintDate||'';$('quantity').value=p?.quantity||'';$('paintNotes').value=p?.paintNotes||'';$('canPhotos').value='';preview('canPhotoPreview',canNewPhotos);show('paintView')}
+$('addRoomBtn').onclick=$('footerAdd').onclick=()=>editRoom(null);$('homeBack').onclick=()=>{refresh();show('homeView')};$('editBack').onclick=()=>show(activeRoom?'roomView':'homeView');$('cancelRoomBtn').onclick=$('cancelPaintBtn').onclick=()=>show(activeRoom?'roomView':'homeView');$('paintBack').onclick=()=>show('roomView');$('search').oninput=renderHome;
+$('roomPhotos').onchange=e=>readFiles(e.target.files,roomNewPhotos,'roomPhotoPreview');$('canPhotos').onchange=e=>readFiles(e.target.files,canNewPhotos,'canPhotoPreview');
+$('saveRoomBtn').onclick=async()=>{let name=$('roomName').value.trim();if(!name){toast('Please enter a room name');return}let r=editingRoom||{id:uid(),kind:'room',paints:[]};Object.assign(r,{name,area:$('roomArea').value.trim(),type:$('roomType').value,notes:$('roomNotes').value.trim(),photos:roomNewPhotos});await put(r);await refresh();activeRoom=r;toast('Room saved');show('roomView');renderRoom()};
+$('savePaintBtn').onclick=async()=>{if(!$('surface').value){toast('Choose a surface');return}let p=editingPaint||{id:uid()};Object.assign(p,{surface:$('surface').value,colorName:$('colorName').value.trim(),swNumber:$('swNumber').value.trim(),swatch:$('swatchColor').value,brand:$('brand').value.trim(),product:$('product').value.trim(),sheen:$('sheen').value,base:$('base').value.trim(),application:$('application').value.trim(),paintDate:$('paintDate').value,quantity:$('quantity').value.trim(),canPhotos:canNewPhotos,paintNotes:$('paintNotes').value.trim()});let idx=(activeRoom.paints||[]).findIndex(x=>x.id===p.id);if(idx>=0)activeRoom.paints[idx]=p;else(activeRoom.paints||(activeRoom.paints=[])).push(p);await put(activeRoom);await refresh();activeRoom=rooms.find(x=>x.id===activeRoom.id);renderRoom();show('roomView');toast('Paint record saved')};
+$('backupBtn').onclick=async()=>{let data=await all();let blob=new Blob([JSON.stringify({app:'Home Paint Library',version:1,records:data},null,2)],{type:'application/json'});download(blob,'home-paint-library-backup.json');toast('Backup created')};
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.records))throw Error();if(confirm('Restore this backup? Existing records with matching IDs will be replaced.')){for(let r of d.records)await put(r);await refresh();toast('Backup restored')}}catch{toast('That backup file could not be read')}e.target.value=''};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+(async()=>{await openDB();await refresh();show('homeView')})().catch(()=>toast('Storage could not be started in this browser'));
+</script>
+</body></html>
